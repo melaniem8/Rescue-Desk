@@ -22,6 +22,9 @@ public class VehicleController {
         return vehicleRepository.findAll();
     }
 
+    @GetMapping("/vehicles/{id}")
+    public Vehicle getVehicleById(@PathVariable long id) { return vehicleRepository.findById(id) .orElseThrow(() -> new RuntimeException("Vehicle not found")); }
+
     // Neuen Eintrag speichern: POST http://localhost:8080/api/vehicles
     @PostMapping
     public Vehicle createVehicle(@RequestBody Vehicle vehicle) {

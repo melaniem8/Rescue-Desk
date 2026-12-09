@@ -2,6 +2,8 @@ package org.rescuedesk.backend.entity;
 
 import jakarta.persistence.*;
 
+import java.util.Objects;
+
 @Entity
 @Table(name = "vehicles")
 public class Vehicle {
@@ -49,4 +51,16 @@ public class Vehicle {
 
     public VehicleType getVehicleType() { return vehicle_type; }
     public void setVehicleType(VehicleType vehicle_type) { this.vehicle_type = vehicle_type; }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Vehicle vehicle)) return false;
+        return id != null && Objects.equals(id, vehicle.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }
