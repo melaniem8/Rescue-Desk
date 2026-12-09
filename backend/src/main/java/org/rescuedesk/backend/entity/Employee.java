@@ -16,8 +16,10 @@ public class Employee {
     @Enumerated(EnumType.STRING)
     private Qualifications qualification;
 
+    @Enumerated(EnumType.STRING)
+    private DrivingLicense driving_license;
+
     public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
 
     public String getFirstName() { return first_name; }
     public void setFirstName(String first_name) { this.first_name = first_name; }
@@ -28,6 +30,9 @@ public class Employee {
     public Qualifications getQualification() { return qualification; }
     public void setQualification(Qualifications qualification) { this.qualification = qualification; }
 
+    public DrivingLicense getDrivingLicense() { return driving_license; }
+
+    public void setDrivingLicense(DrivingLicense driving_license) { this.driving_license = driving_license; }
 }
 
 
