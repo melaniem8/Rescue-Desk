@@ -27,7 +27,7 @@ public class VehicleController {
 
     // Neuen Eintrag speichern: POST http://localhost:8080/api/vehicles
     @PostMapping
-    public Vehicle createVehicle(@RequestBody Vehicle vehicle) {
+    public Vehicle saveVehicle(@RequestBody Vehicle vehicle) {
         return vehicleRepository.save(vehicle);
     }
 
