@@ -28,7 +28,6 @@ public class Crew {
     private Employee intern;
 
     public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
 
     public Employee getDriver() { return driver; }
     public void setDriver(Employee driver) { this.driver= driver; }

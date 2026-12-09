@@ -20,7 +20,7 @@ public class Vehicle {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
+    @ManyToOne(cascade = CascadeType.PERSIST)
     @JoinColumn(name = "crew_id")
     private Crew crew;
 
@@ -34,7 +34,6 @@ public class Vehicle {
     private VehicleType vehicle_type;
 
     public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
 
     public Crew getCrew() { return crew; }
     public void setCrew(Crew crew) { this.crew = crew; }
