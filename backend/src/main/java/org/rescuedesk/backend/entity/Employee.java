@@ -6,6 +6,15 @@ import jakarta.persistence.*;
 @Table(name = "employees")
 public class Employee {
 
+    public Employee() { }
+
+    public Employee(String first_name, String last_name, Qualifications qualification, DrivingLicense driving_license) {
+        this.first_name = first_name;
+        this.last_name = last_name;
+        this.qualification = qualification;
+        this.driving_license = driving_license;
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

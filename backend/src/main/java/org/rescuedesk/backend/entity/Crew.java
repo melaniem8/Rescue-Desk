@@ -6,6 +6,14 @@ import jakarta.persistence.*;
 @Table(name = "crews")
 public class Crew {
 
+    public Crew() { }
+
+    public Crew(Employee driver, Employee co_driver, Employee intern) {
+        this.driver = driver;
+        this.co_driver = co_driver;
+        this.intern = intern;
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
