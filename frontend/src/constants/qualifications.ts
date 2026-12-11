@@ -6,5 +6,5 @@ export const QUALIFICATION_OPTIONS: ReadonlyArray<{ value: Qualification; label:
     { value: 'rettungssanitäter', label: 'Rettungssanitäter' },
     { value: 'rettungsassistent', label: 'Rettungsassistent' },
     { value: 'notfallsanitäter', label: 'Notfallsanitäter' },
-    { value: 'notarzt', label: 'Notfallarzt' },
+    { value: 'notarzt', label: 'Notarzt' },
 ]

@@ -12,6 +12,7 @@ const headers = [{title: 'Vorname', key: 'firstName'},
                 {title: 'Führerschein', key: 'drivingLicense'}]
 const formModel = ref(createNewEmployee())
 const dialog = shallowRef(false)
+const saving = ref(false)
 
 function createNewEmployee () {
     return {
@@ -26,6 +27,37 @@ function createNewEmployee () {
 function addEmployee () {
     formModel.value = createNewEmployee()
     dialog.value = true
+}
+
+async function saveEmployee() {
+    const payload = {
+        ...formModel.value,
+        qualification: formModel.value.qualification?.toUpperCase() ?? null,
+        drivingLicense: formModel.value.drivingLicense?.toUpperCase() ?? null,
+    }
+
+    try {
+        const url = `/api/employees`
+        const method = 'POST'
+
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`)
+        }
+
+        formModel.value = await res.json()
+      } catch (e) {
+        error.value = e instanceof Error ? e.message : 'Speichern fehlgeschlagen'
+      } finally {
+        saving.value = false
+        await loadEmployees()
+        dialog.value = false
+      }
 }
 
 async function loadEmployees() {
