@@ -10,5 +10,5 @@ https://dbdiagram.io/d/Rescue-Desk-%231-Fahrzeugverwaltung-6b17d26af9ccd17002568
 
 # Start des Projekts
 1) Datenbank starten: docker run --name meine-postgres -e POSTGRES_DB=deine_db -e POSTGRES_USER=dein_user -e POSTGRES_PASSWORD=dein_passwort -p 5432:5432 -d postgres 
-2) Backend starten
+2) Backend starten: Run BackendApplication.java
 3) In Ordner /frontend Folgendes ausführen: $ npm run dev
