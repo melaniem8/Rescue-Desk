@@ -1,5 +1,5 @@
 <script setup>
-import { ref, shallowRef, onMounted } from 'vue'
+import { ref, shallowRef, onMounted, toRef } from 'vue'
 import { DRIVINGLICENSE_VALUES, DRIVINGLICENSE_OPTIONS } from '../constants/driving_license.ts'
 import { QUALIFICATION_VALUES, QUALIFICATION_OPTIONS } from '../constants/qualifications.ts'
 
@@ -9,10 +9,12 @@ const error = ref(null)
 const headers = [{title: 'Vorname', key: 'firstName'},
                 {title: 'Nachname', key: 'lastName'},
                 {title: 'Qualifikation', key: 'qualification'},
-                {title: 'Führerschein', key: 'drivingLicense'}]
+                {title: 'Führerschein', key: 'drivingLicense'},
+                { title: '', key: 'actions', sortable: false, align: 'end' },]
 const formModel = ref(createNewEmployee())
 const dialog = shallowRef(false)
 const saving = ref(false)
+const isEditing = toRef(() => !!formModel.value.id)
 
 function createNewEmployee () {
     return {
@@ -29,35 +31,91 @@ function addEmployee () {
     dialog.value = true
 }
 
-async function saveEmployee() {
-    const payload = {
-        ...formModel.value,
-        qualification: formModel.value.qualification?.toUpperCase() ?? null,
-        drivingLicense: formModel.value.drivingLicense?.toUpperCase() ?? null,
-    }
+async function editEmployee (id) {
+    error.value = null
 
-    try {
-        const url = `/api/employees`
-        const method = 'POST'
-
-        const res = await fetch(url, {
-          method,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        })
-
+      try {
+        const res = await fetch(`/api/employees/${encodeURIComponent(String(id))}`)
+        const method = 'GET'
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`)
         }
 
-        formModel.value = await res.json()
+        const data = await res.json()
+        formModel.value = {
+          ...createNewEmployee(),
+          ...data,
+        }
+        dialog.value = true
       } catch (e) {
-        error.value = e instanceof Error ? e.message : 'Speichern fehlgeschlagen'
-      } finally {
-        saving.value = false
-        await loadEmployees()
-        dialog.value = false
+        error.value = e instanceof Error ? e.message : 'Abfragen fehlgeschlagen'
       }
+}
+
+async function saveEmployee() {
+    if (isEditing.value) {
+          // Aktualisieren
+
+          const payload = {
+                      ...formModel.value,
+                      qualification: formModel.value.qualification?.toUpperCase() ?? null,
+                      drivingLicense: formModel.value.drivingLicense?.toUpperCase() ?? null,
+                  }
+
+                  try {
+                      const url = `/api/employees/${encodeURIComponent(String(payload.id))}`
+                      const method = 'PUT'
+
+                      const res = await fetch(url, {
+                        method,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                      })
+
+                      if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}`)
+                      }
+
+                      formModel.value = await res.json()
+                      await loadEmployees()
+                      dialog.value = false
+                    } catch (e) {
+                      error.value = e instanceof Error ? e.message : 'Speichern fehlgeschlagen'
+                    } finally {
+                      saving.value = false
+                    }
+        } else {
+          //Hinzufügen
+
+          const payload = {
+                  ...formModel.value,
+                  qualification: formModel.value.qualification?.toUpperCase() ?? null,
+                  drivingLicense: formModel.value.drivingLicense?.toUpperCase() ?? null,
+              }
+
+              try {
+                  const url = `/api/employees`
+                  const method = 'POST'
+
+                  const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                  })
+
+                  if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`)
+                  }
+
+                  formModel.value = await res.json()
+                  await loadEmployees()
+                  dialog.value = false
+                } catch (e) {
+                  error.value = e instanceof Error ? e.message : 'Speichern fehlgeschlagen'
+                } finally {
+                  saving.value = false
+                }
+        }
 }
 
 async function loadEmployees() {
@@ -95,7 +153,7 @@ onMounted(loadEmployees)
       :items-per-page="10"
     >
 
-    <template #top>
+    <template v-slot:top>
           <v-toolbar style="background-color: white;">
             <v-toolbar-title>Alle Mitarbeiter</v-toolbar-title>
             <v-spacer />
@@ -110,12 +168,19 @@ onMounted(loadEmployees)
           </v-toolbar>
 
         </template>
+
+        <template v-slot:item.actions="{ item }">
+                    <div class="d-flex ga-2 justify-end">
+                      <v-icon color="medium-emphasis" icon="mdi-pencil" size="small" @click="editEmployee(item.id)"></v-icon>
+                    </div>
+        </template>
+
     </v-data-table>
 
     <v-dialog v-model="dialog" max-width="500">
         <v-card
-          :subtitle="`Create Employee`"
-          :title="`Mitarbeiter hinzufügen`"
+          :subtitle="`Mitarbeiter ${isEditing ? 'aktualisieren' : 'hinzufügen'}`"
+          :title="`Mitarbeiter ${isEditing ? 'aktualisieren' : 'hinzufügen'}`"
         >
           <template v-slot:text>
             <v-row>

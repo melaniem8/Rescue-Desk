@@ -1,8 +1,10 @@
 package org.rescuedesk.backend.controller;
 
 import org.rescuedesk.backend.entity.Employee;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.rescuedesk.backend.repository.EmployeeRepository;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -22,9 +24,27 @@ public class EmployeeController {
         return employeeRepository.findAll();
     }
 
+    // Einen Mitarbeiter abrufen: GET http://localhost:8080/api/employees/1
+    @GetMapping("/{id}")
+    public Employee getEmployeeById(@PathVariable Long id) {
+        return employeeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
     // Neuen Eintrag speichern: POST http://localhost:8080/api/employees
     @PostMapping
     public Employee createEmployee(@RequestBody Employee employee) {
+        return employeeRepository.save(employee);
+    }
+
+    // Eintrag aktualisieren: PUT http://localhost:8080/api/employees/1
+    @PutMapping("/{id}")
+    public Employee updateEmployee(@PathVariable Long id, @RequestBody Employee updatedEmployee) {
+        Employee employee = employeeRepository.getReferenceById(id);
+        employee.setFirstName(updatedEmployee.getFirstName());
+        employee.setLastName(updatedEmployee.getLastName());
+        employee.setQualification(updatedEmployee.getQualification());
+        employee.setDrivingLicense(updatedEmployee.getDrivingLicense());
         return employeeRepository.save(employee);
     }
 
