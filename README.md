@@ -12,8 +12,9 @@ Aktuell werden Mitarbeiter nicht komplett aus der Datenbank gelöscht, denn nur 
 # Datenmodell
 ## Version 1 - Einfache Fahrzeugverwaltung
 https://dbdiagram.io/d/Rescue-Desk-%231-Fahrzeugverwaltung-6b17d26af9ccd17002568965
-<img width="466" height="944" alt="Rescue Desk #1 Fahrzeugverwaltung" src="https://github.com/user-attachments/assets/8da95b76-e278-439b-81e4-4774a77ada9a" />
-<img width="378" height="819" alt="Bildschirmfoto vom 2026-12-09 10-40-04" src="https://github.com/user-attachments/assets/eb810be9-cf99-4c52-9623-b25e9d748276" />
+<img width="466" height="976" alt="Rescue Desk #1 Fahrzeugverwaltung" src="https://github.com/user-attachments/assets/e0c6e08d-e668-4486-8276-8ccc13c91790" />
+<img width="384" height="824" alt="image" src="https://github.com/user-attachments/assets/231558df-3a92-43fd-92f5-a7790e1b664b" />
+
 
 
 
