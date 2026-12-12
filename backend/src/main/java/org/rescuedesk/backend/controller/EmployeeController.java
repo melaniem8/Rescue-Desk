@@ -2,6 +2,7 @@ package org.rescuedesk.backend.controller;
 
 import org.rescuedesk.backend.entity.Employee;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.rescuedesk.backend.repository.EmployeeRepository;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,7 +22,7 @@ public class EmployeeController {
     // Alle Einträge abrufen: GET http://localhost:8080/api/employees
     @GetMapping
     public List<Employee> getAllEmployees() {
-        return employeeRepository.findAll();
+        return employeeRepository.findByActiveTrue();
     }
 
     // Einen Mitarbeiter abrufen: GET http://localhost:8080/api/employees/1
@@ -48,9 +49,21 @@ public class EmployeeController {
         return employeeRepository.save(employee);
     }
 
+    @DeleteMapping("/{id}")
+    @Transactional
+    public void deleteEmployee(@PathVariable("id") Long id) {
+        employeeRepository.findByIdAndActiveTrue(id)
+                .map(employee -> {
+                    employee.setActive(false);
+                    return null;
+                });
+    }
+
+
+    /*
     // Eintrag per ID löschen: DELETE http://localhost:8080/api/employees/1
     @DeleteMapping("/{id}")
-    public void deleteEmployee(@PathVariable Long id) {
-        employeeRepository.deleteById(id);
-    }
+    public void deleteEmployee(@PathVariable("id") Long id) {
+        if (employeeRepository.existsById(id)) employeeRepository.deleteById(id);
+    }*/
 }

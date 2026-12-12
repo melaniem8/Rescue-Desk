@@ -28,6 +28,17 @@ public class Employee {
     @Enumerated(EnumType.STRING)
     private DrivingLicense driving_license;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
     public Long getId() { return id; }
 
     public String getFirstName() { return first_name; }

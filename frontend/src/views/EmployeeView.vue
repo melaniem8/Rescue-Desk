@@ -15,6 +15,10 @@ const formModel = ref(createNewEmployee())
 const dialog = shallowRef(false)
 const saving = ref(false)
 const isEditing = toRef(() => !!formModel.value.id)
+const deleteDialog = ref(null)
+const status = ref('')
+const mustBeDeletedId = ref('')
+const mustBeDeletedName = ref('')
 
 function createNewEmployee () {
     return {
@@ -50,6 +54,57 @@ async function editEmployee (id) {
       } catch (e) {
         error.value = e instanceof Error ? e.message : 'Abfragen fehlgeschlagen'
       }
+}
+
+async function deleteEmployee () {
+        if (!mustBeDeletedId.value) return
+        error.value = null
+
+        try {
+          const res = await fetch(
+            `/api/employees/${encodeURIComponent(String(mustBeDeletedId.value))}`,
+            { method: 'DELETE' }
+          )
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`)
+          }
+
+          mustBeDeletedId.value = ''
+          mustBeDeletedName.value = ''
+          await loadEmployees()
+          status.value = 'Gelöscht'
+          mustBeDeletedId.value = ''
+          mustBeDeletedName.value = ''
+        } catch (e) {
+          error.value = e instanceof Error ? e.message : 'Löschen fehlgeschlagen'
+        } finally {
+          deleteDialog.value?.close()
+        }
+}
+
+async function openConfirm(id) {
+      error.value = null
+
+      try {
+        const res = await fetch(`/api/employees/${encodeURIComponent(String(id))}`)
+        const method = 'GET'
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`)
+        }
+
+        const data = await res.json()
+
+        mustBeDeletedId.value = id
+        mustBeDeletedName.value = data.firstName + ' ' +  data.lastName
+        deleteDialog.value?.showModal()
+      } catch (e) {
+        error.value = e instanceof Error ? e.message : 'Abfragen fehlgeschlagen'
+      }
+}
+
+function cancel() {
+  status.value = 'Abgebrochen'
+  deleteDialog.value?.close()
 }
 
 async function saveEmployee() {
@@ -144,6 +199,16 @@ onMounted(loadEmployees)
     <p v-else-if="error">Fehler: {{ error }}</p>
     <p v-else-if="employees.length === 0">Keine Einträge vorhanden.</p>
 
+    <dialog ref="deleteDialog" @cancel.prevent="cancel">
+        <h3>Mitarbeiter {{ mustBeDeletedName }} mit ID {{ mustBeDeletedId }} wirklich löschen?</h3>
+        <p>Diese Aktion lässt sich nicht rückgängig machen.</p>
+
+        <div class="actions">
+          <button type="button" @click="cancel">Abbrechen</button>
+          <button type="button" @click="deleteEmployee()">Löschen</button>
+        </div>
+      </dialog>
+
   <v-data-table
 
       :header-props="{ class: 'my-header-style' }"
@@ -172,6 +237,7 @@ onMounted(loadEmployees)
         <template v-slot:item.actions="{ item }">
                     <div class="d-flex ga-2 justify-end">
                       <v-icon color="medium-emphasis" icon="mdi-pencil" size="small" @click="editEmployee(item.id)"></v-icon>
+                      <v-icon color="medium-emphasis" icon="mdi-delete" size="small" @click="openConfirm(item.id)"></v-icon>
                     </div>
         </template>
 
