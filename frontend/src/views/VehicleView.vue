@@ -29,6 +29,7 @@ const employees = ref([])
 const formModel = ref(createNewVehicle())
 const dialog = shallowRef(false)
 const saving = ref(false)
+const isEditing = toRef(() => !!formModel.value.id)
 
 async function loadVehicles() {
   loading.value = true
@@ -100,54 +101,88 @@ const duplicateEmployeeRule = () => {
   return true;
 };
 
-async function saveVehicle() {
-  saving.value = true;
-  error.value = null;
+async function editVehicle(id) {
+      error.value = null
 
-  try {
-    let savedCrew = null;
-    if (formModel.value.crew && (formModel.value.crew.driver || formModel.value.crew.coDriver)) {
-      const crewRes = await fetch('/api/crews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formModel.value.crew, active: true }),
-      });
-
-      if (!crewRes.ok) {
-        const errText = await crewRes.text();
-        throw new Error(`Crew-Fehler (HTTP ${crewRes.status}): ${errText}`);
+      try {
+        const res = await fetch(`/api/vehicles/${encodeURIComponent(String(id))}`)
+        if (!res.ok) {
+          throw new Error(`HTTP-Fehler: ${res.status}`)
+        }
+        const data = await res.json()
+                formModel.value = {
+                  ...createNewVehicle(),
+                  ...data,
+                }
+        dialog.value = true
+      } catch (err) {
+        error.value = err.message || 'Daten konnten nicht geladen werden.'
+      } finally {
+        loading.value = false
       }
+}
 
-      savedCrew = await crewRes.json();
-    }
+async function saveVehicle() {
+        let url = '';
+        let method = null;
 
-    const vehiclePayload = {
-      ...formModel.value,
-      crew: savedCrew,
-      status: "SIX",
-      vehicleType: formModel.value.vehicleType?.toUpperCase() ?? null,
-    };
+        if(isEditing.value) {
+            url = '/api/crews/' + encodeURIComponent(String(formModel.value.crew.id));
+            method = 'PUT';
+        } else {
+            url = '/api/crews';
+            method = 'POST';
+            formModel.value.status = "SIX";
+        }
 
-    const vehicleRes = await fetch('/api/vehicles', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(vehiclePayload),
-    });
+          saving.value = true;
+          error.value = null;
 
-    if (!vehicleRes.ok) {
-      const errText = await vehicleRes.text();
-      throw new Error(`Fahrzeug-Fehler (HTTP ${vehicleRes.status}): ${errText}`);
-    }
+          const payload = {...formModel.value.crew,}
 
-    formModel.value = await vehicleRes.json();
-    await loadVehicles();
-    dialog.value = false;
+          try {
+            let savedCrew = null;
 
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Speichern fehlgeschlagen';
-  } finally {
-    saving.value = false;
-  }
+            const crewRes = await fetch(url, {
+              method,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+
+            if (!crewRes.ok) {
+              const errText = await crewRes.text();
+              throw new Error('Crew-Fehler (HTTP ' + crewRes.status + '): ' + errText);
+            }
+
+            savedCrew = await crewRes.json();
+
+
+            const vehiclePayload = {
+              ...formModel.value,
+              crew: savedCrew,
+              vehicleType: formModel.value.vehicleType?.toUpperCase() ?? null,
+            };
+
+            const vehicleRes = await fetch('/api/vehicles', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(vehiclePayload),
+            });
+
+            if (!vehicleRes.ok) {
+              const errText = await vehicleRes.text();
+              throw new Error(`Fahrzeug-Fehler (HTTP ${vehicleRes.status}): ${errText}`);
+            }
+
+            formModel.value = await vehicleRes.json();
+            await loadVehicles();
+            dialog.value = false;
+
+          } catch (e) {
+            error.value = e instanceof Error ? e.message : 'Speichern fehlgeschlagen';
+          } finally {
+            saving.value = false;
+          }
 }
 
 
@@ -182,6 +217,11 @@ onMounted(loadVehicles)
                 ></v-btn>
        </v-toolbar>
     </template>
+    <template v-slot:item.actions="{ item }">
+                        <div class="d-flex ga-2 justify-end">
+                          <v-icon color="medium-emphasis" icon="mdi-pencil" size="small" @click="editVehicle(item.id)"></v-icon>
+                        </div>
+            </template>
     <template #item.crew="{ item }">
       <div>
         <strong style="font-weight: 700 !important;">Fahrer</strong>: {{ item.crew.driver.firstName + ' ' + item.crew.driver.lastName || '-' }} <br />
@@ -199,8 +239,8 @@ onMounted(loadVehicles)
     </v-data-table>
     <v-dialog v-model="dialog" max-width="500">
             <v-card
-              :subtitle="`Fahrzeug hinzufügen`"
-              :title="`Fahrzeug hinzufügen`"
+              :subtitle="`Fahrzeug ${isEditing ? 'aktualisieren' : 'hinzufügen'}`"
+              :title="`Fahrzeug ${isEditing ? 'aktualisieren' : 'hinzufügen'}`"
             >
               <template v-slot:text>
                 <v-row>
