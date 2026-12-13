@@ -1,7 +1,6 @@
 package org.rescuedesk.backend.controller;
 
 import org.rescuedesk.backend.entity.Crew;
-import org.rescuedesk.backend.entity.Employee;
 import org.rescuedesk.backend.repository.CrewRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
