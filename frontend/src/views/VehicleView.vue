@@ -30,6 +30,10 @@ const formModel = ref(createNewVehicle())
 const dialog = shallowRef(false)
 const saving = ref(false)
 const isEditing = toRef(() => !!formModel.value.id)
+const mustBeDeletedId = ref(null)
+const mustBeDeletedVehicleIdentification = ref('')
+const mustBeDeletedCrewId = ref(null)
+const deleteDialog = ref(null)
 
 async function loadVehicles() {
   loading.value = true
@@ -124,7 +128,7 @@ async function editVehicle(id) {
 
 async function saveVehicle() {
         let url = '';
-        let method = null;
+        let method = '';
 
         if(isEditing.value) {
             url = '/api/crews/' + encodeURIComponent(String(formModel.value.crew.id));
@@ -183,8 +187,74 @@ async function saveVehicle() {
           } finally {
             saving.value = false;
           }
+
+          url = ''
+          method = ''
 }
 
+async function openConfirm(vehicle_id) {
+      error.value = null
+
+      try {
+        const res = await fetch(`/api/vehicles/${encodeURIComponent(String(vehicle_id))}`)
+        const method = 'GET'
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`)
+        }
+
+        const data = await res.json()
+
+        mustBeDeletedId.value = vehicle_id
+        mustBeDeletedVehicleIdentification.value = data.vehicleIdentification
+        mustBeDeletedCrewId.value = data.crew.id
+        deleteDialog.value?.showModal()
+      } catch (e) {
+        error.value = e instanceof Error ? e.message : 'Abfragen fehlgeschlagen'
+      }
+}
+
+async function deleteVehicle () {
+        if (!mustBeDeletedId.value) return
+        error.value = null
+
+        // Delete Crew
+        try {
+                  const res = await fetch(
+                    `/api/crews/${encodeURIComponent(String(mustBeDeletedCrewId.value))}`,
+                    { method: 'DELETE' }
+                  )
+                  if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`)
+                  }
+
+                  mustBeDeletedCrewId.value = ''
+                } catch (e) {
+                  error.value = e instanceof Error ? e.message : 'Löschen fehlgeschlagen'
+                } finally {
+                  deleteDialog.value?.close()
+                }
+
+        // Delete Vehicle
+        try {
+          const res = await fetch(
+            `/api/vehicles/${encodeURIComponent(String(mustBeDeletedId.value))}`,
+            { method: 'DELETE' }
+          )
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`)
+          }
+
+          mustBeDeletedId.value = ''
+          mustBeDeletedVehicleIdentification.value = ''
+          await loadVehicles()
+          mustBeDeletedId.value = ''
+          mustBeDeletedVehicleIdentification.value = ''
+        } catch (e) {
+          error.value = e instanceof Error ? e.message : 'Löschen fehlgeschlagen'
+        } finally {
+          deleteDialog.value?.close()
+        }
+}
 
 onMounted(loadVehicles)
 </script>
@@ -220,6 +290,7 @@ onMounted(loadVehicles)
     <template v-slot:item.actions="{ item }">
                         <div class="d-flex ga-2 justify-end">
                           <v-icon color="medium-emphasis" icon="mdi-pencil" size="small" @click="editVehicle(item.id)"></v-icon>
+                          <v-icon color="medium-emphasis" icon="mdi-delete" size="small" @click="openConfirm(item.id)"></v-icon>
                         </div>
             </template>
     <template #item.crew="{ item }">
@@ -306,6 +377,16 @@ onMounted(loadVehicles)
               </v-card-actions>
             </v-card>
     </v-dialog>
+
+    <dialog ref="deleteDialog" @cancel.prevent="cancel">
+            <h3>Fahrzeug {{ mustBeDeletedVehicleIdentification }} mit ID {{ mustBeDeletedId }} wirklich löschen?</h3>
+            <p>Diese Aktion lässt sich nicht rückgängig machen.</p>
+
+            <div class="actions">
+              <button type="button" @click="cancel">Abbrechen</button>
+              <button type="button" @click="deleteVehicle()">Löschen</button>
+            </div>
+          </dialog>
   </div>
 </template>
 
