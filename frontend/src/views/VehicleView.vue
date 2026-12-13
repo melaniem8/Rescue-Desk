@@ -1,6 +1,7 @@
 <script setup>
 import { ref, shallowRef, onMounted, toRef } from 'vue'
 import { STATUS_VALUES, STATUS_OPTIONS } from '../constants/status.ts'
+import { VEHICLETYPE_VALUES, VEHICLETYPE_OPTIONS } from '../constants/vehicle_type.ts'
 
 const vehicles = ref([])
 const loading = ref(true)
@@ -24,6 +25,10 @@ const numberMap = {
   NINE: 9,
   TEN: 10
 };
+const employees = ref([])
+const formModel = ref(createNewVehicle())
+const dialog = shallowRef(false)
+const saving = ref(false)
 
 async function loadVehicles() {
   loading.value = true
@@ -42,6 +47,110 @@ async function loadVehicles() {
   }
 }
 
+async function loadEmployees() {
+  loading.value = true
+  error.value = null
+
+  try {
+    const res = await fetch('/api/employees')
+    if (!res.ok) {
+      throw new Error(`HTTP-Fehler: ${res.status}`)
+    }
+    employees.value = await res.json()
+  } catch (err) {
+    error.value = err.message || 'Daten konnten nicht geladen werden.'
+  } finally {
+    loading.value = false
+  }
+}
+
+function addVehicle () {
+    loadEmployees()
+    formModel.value = createNewVehicle()
+    dialog.value = true
+}
+
+function createNewVehicle () {
+    return {
+      crew: {
+        driver: '',
+        coDriver: '',
+        intern: '',
+      },
+      status: "",
+      vehicleIdentification: '',
+      vehicleType: "",
+      licensePlate: '',
+      pages: 1,
+    }
+}
+
+const duplicateEmployeeRule = () => {
+  const driver = formModel.value.crew?.driver;
+  const coDriver = formModel.value.crew?.coDriver;
+  const intern = formModel.value.crew?.intern;
+
+  if (driver && coDriver && driver.id === coDriver.id) {
+    return 'Fahrer und Beifahrer dürfen nicht dieselbe Person sein.';
+  } else if (driver && intern && driver.id === intern.id) {
+    return 'Fahrer und Praktikant dürfen nicht dieselbe Person sein.';
+  } else if (coDriver && intern && driver.id === intern.id) {
+    return 'Beifahrer und Praktikant dürfen nicht dieselbe Person sein.';
+  }
+  return true;
+};
+
+async function saveVehicle() {
+  saving.value = true;
+  error.value = null;
+
+  try {
+    let savedCrew = null;
+    if (formModel.value.crew && (formModel.value.crew.driver || formModel.value.crew.coDriver)) {
+      const crewRes = await fetch('/api/crews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formModel.value.crew, active: true }),
+      });
+
+      if (!crewRes.ok) {
+        const errText = await crewRes.text();
+        throw new Error(`Crew-Fehler (HTTP ${crewRes.status}): ${errText}`);
+      }
+
+      savedCrew = await crewRes.json();
+    }
+
+    const vehiclePayload = {
+      ...formModel.value,
+      crew: savedCrew,
+      status: "SIX",
+      vehicleType: formModel.value.vehicleType?.toUpperCase() ?? null,
+    };
+
+    const vehicleRes = await fetch('/api/vehicles', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(vehiclePayload),
+    });
+
+    if (!vehicleRes.ok) {
+      const errText = await vehicleRes.text();
+      throw new Error(`Fahrzeug-Fehler (HTTP ${vehicleRes.status}): ${errText}`);
+    }
+
+    formModel.value = await vehicleRes.json();
+    await loadVehicles();
+    dialog.value = false;
+
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Speichern fehlgeschlagen';
+  } finally {
+    saving.value = false;
+  }
+}
+
+
 onMounted(loadVehicles)
 </script>
 
@@ -59,6 +168,20 @@ onMounted(loadVehicles)
       :items="vehicles"
       :items-per-page="10"
     >
+    <template v-slot:top>
+       <v-toolbar style="background-color: white;">
+          <v-toolbar-title>Alle Fahrzeuge</v-toolbar-title>
+             <v-spacer />
+                <v-btn
+                   class="add-button"
+                   prepend-icon="mdi-plus"
+                   rounded="lg"
+                   text="Neues Fahrzeug"
+                   border
+                   @click="addVehicle"
+                ></v-btn>
+       </v-toolbar>
+    </template>
     <template #item.crew="{ item }">
       <div>
         <strong style="font-weight: 700 !important;">Fahrer</strong>: {{ item.crew.driver.firstName + ' ' + item.crew.driver.lastName || '-' }} <br />
@@ -74,6 +197,75 @@ onMounted(loadVehicles)
             </div>
         </template>
     </v-data-table>
+    <v-dialog v-model="dialog" max-width="500">
+            <v-card
+              :subtitle="`Fahrzeug hinzufügen`"
+              :title="`Fahrzeug hinzufügen`"
+            >
+              <template v-slot:text>
+                <v-row>
+                  <v-col cols="12">
+                    <div class="border rounded pa-4">
+                      <strong style="font-weight: 700 !important;">Crew</strong>:
+                        <v-select
+                            v-model="formModel.crew.driver"
+                            :items="employees.filter(e => e && e.firstName)"
+                            :item-title="item => item?.firstName ? `${item.firstName} ${item.lastName || ''}`.trim() : ''"
+                            :rules="[duplicateEmployeeRule]"
+                            return-object
+                            label="Fahrer"
+                        ></v-select>
+                        <v-select
+                             v-model="formModel.crew.coDriver"
+                             :items="employees.filter(e => e && e.firstName)"
+                             :item-title="item => item?.firstName ? `${item.firstName} ${item.lastName || ''}`.trim() : ''"
+                             :rules="[duplicateEmployeeRule]"
+                             return-object
+                             label="Beifahrer"
+                        ></v-select>
+                        <v-select
+                             v-model="formModel.crew.intern"
+                             :items="employees.filter(e => e && e.firstName)"
+                             :item-title="item => item?.firstName ? `${item.firstName} ${item.lastName || ''}`.trim() : ''"
+                             :rules="[duplicateEmployeeRule]"
+                             return-object
+                             label="Praktikant"
+                        ></v-select>
+                    </div>
+                    <br />
+                    <v-text-field
+                        v-model="formModel.vehicleIdentification"
+                        label="Fahrzeugkennung"
+                    ></v-text-field>
+                    <v-select
+                        v-model="formModel.vehicleType"
+                        :items="VEHICLETYPE_OPTIONS"
+                        item-title="label"
+                        item-value="value"
+                        label="Fahrzeugtyp"
+                    ></v-select>
+                    <v-text-field
+                        v-model="formModel.licensePlate"
+                        label="Kennzeichen"
+                    ></v-text-field>
+                  </v-col>
+
+
+
+                </v-row>
+              </template>
+
+              <v-divider></v-divider>
+
+              <v-card-actions class="bg-surface-light">
+                <v-btn text="Abbrechen" variant="plain" @click="dialog = false"></v-btn>
+
+                <v-spacer></v-spacer>
+
+                <v-btn text="Speichern" :disabled="duplicateEmployeeRule() !== true" @click="saveVehicle"></v-btn>
+              </v-card-actions>
+            </v-card>
+    </v-dialog>
   </div>
 </template>
 
