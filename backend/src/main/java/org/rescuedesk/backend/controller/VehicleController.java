@@ -1,6 +1,9 @@
 package org.rescuedesk.backend.controller;
 
+import jakarta.persistence.EntityNotFoundException;
+import org.rescuedesk.backend.entity.Crew;
 import org.rescuedesk.backend.entity.Vehicle;
+import org.rescuedesk.backend.repository.CrewRepository;
 import org.springframework.web.bind.annotation.*;
 import org.rescuedesk.backend.repository.VehicleRepository;
 
@@ -10,10 +13,12 @@ import java.util.List;
 @RequestMapping("/api/vehicles")
 public class VehicleController {
     private final VehicleRepository vehicleRepository;
+    private final CrewRepository crewRepository;
 
     // Spring übergibt das Repository automatisch (Constructor Injection)
-    public VehicleController(VehicleRepository vehicleRepository) {
+    public VehicleController(VehicleRepository vehicleRepository, CrewRepository crewRepository) {
         this.vehicleRepository = vehicleRepository;
+        this.crewRepository = crewRepository;
     }
 
     // Alle Einträge abrufen: GET http://localhost:8080/api/vehicles
@@ -28,6 +33,11 @@ public class VehicleController {
     // Neuen Eintrag speichern: POST http://localhost:8080/api/vehicles
     @PostMapping
     public Vehicle saveVehicle(@RequestBody Vehicle vehicle) {
+        if (vehicle.getCrew() != null && vehicle.getCrew().getId() != null) {
+            Crew managedCrew = crewRepository.findById(vehicle.getCrew().getId())
+                    .orElseThrow(() -> new EntityNotFoundException("Crew nicht gefunden"));
+            vehicle.setCrew(managedCrew);
+        }
         return vehicleRepository.save(vehicle);
     }
 
