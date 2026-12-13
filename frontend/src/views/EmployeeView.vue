@@ -108,19 +108,28 @@ function cancel() {
 }
 
 async function saveEmployee() {
-    if (isEditing.value) {
-          // Aktualisieren
+    let url = '';
+            let method = '';
 
-          const payload = {
-                      ...formModel.value,
-                      qualification: formModel.value.qualification?.toUpperCase() ?? null,
-                      drivingLicense: formModel.value.drivingLicense?.toUpperCase() ?? null,
-                  }
+            if(isEditing.value) {
+                url = '/api/employees/' + encodeURIComponent(String(formModel.value.id));
+                method = 'PUT';
+            } else {
+                url = '/api/employees';
+                method = 'POST';
+            }
+
+              saving.value = true;
+              error.value = null;
+
+              const payload = {
+                                    ...formModel.value,
+                                    qualification: formModel.value.qualification?.toUpperCase() ?? null,
+                                    drivingLicense: formModel.value.drivingLicense?.toUpperCase() ?? null,
+                                }
+
 
                   try {
-                      const url = `/api/employees/${encodeURIComponent(String(payload.id))}`
-                      const method = 'PUT'
-
                       const res = await fetch(url, {
                         method,
                         headers: { 'Content-Type': 'application/json' },
@@ -139,38 +148,6 @@ async function saveEmployee() {
                     } finally {
                       saving.value = false
                     }
-        } else {
-          //Hinzufügen
-
-          const payload = {
-                  ...formModel.value,
-                  qualification: formModel.value.qualification?.toUpperCase() ?? null,
-                  drivingLicense: formModel.value.drivingLicense?.toUpperCase() ?? null,
-              }
-
-              try {
-                  const url = `/api/employees`
-                  const method = 'POST'
-
-                  const res = await fetch(url, {
-                    method,
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                  })
-
-                  if (!res.ok) {
-                    throw new Error(`HTTP ${res.status}`)
-                  }
-
-                  formModel.value = await res.json()
-                  await loadEmployees()
-                  dialog.value = false
-                } catch (e) {
-                  error.value = e instanceof Error ? e.message : 'Speichern fehlgeschlagen'
-                } finally {
-                  saving.value = false
-                }
-        }
 }
 
 async function loadEmployees() {
